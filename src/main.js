@@ -856,7 +856,8 @@ function offerRevive() {
   $('#rv-ad', m.el).addEventListener('click', async () => {
     const res = await sdk.showRewarded();
     if (res.ok) {
-      m.close(); battle.revive(); resultShown = false; sdk.gameplayStart(); toast(t('revive.done'), 'good');
+      m.close(); battle.revive(); resultShown = false; paused = false;
+      sdk.gameplayStart(); if (!rafId) startLoop(); toast(t('revive.done'), 'good');
     } else toast(t('ads.unavailable'), 'bad');
   });
   $('#rv-no', m.el).addEventListener('click', () => { m.close(); showResults(); });
@@ -970,8 +971,8 @@ boot().catch((e) => {
   if (f) f.insertAdjacentHTML('beforeend', '<p style="color:#ff9aa8;text-align:center;padding:0 20px">Failed to start. Please reload.<br>起動に失敗しました。再読み込みしてください。</p>');
 });
 
-// Debug hooks for automated tests (no gameplay effect).
-window.__debug = {
+// Debug hooks for automated tests: only on localhost, never on CrazyGames.
+if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') window.__debug = {
   state: () => battle && { wave: battle.wave, hp: battle.hp, embers: battle.embers, slots: battle.slots.map((w) => w && `${w.el}${w.tier}`), merges: battle.stats.merges, kills: battle.stats.kills, screen },
   pair: () => {
     if (!battle) return null;

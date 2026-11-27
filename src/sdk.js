@@ -64,8 +64,22 @@ export function gameplayStop() {
 }
 export function happytime() { if (sdk) call(() => sdk.game.happytime()); }
 
-/** Rewarded/midgame ads can be offered only where an ad system exists. */
-export function adsSupported() { return !!sdk || mockAds; }
+// If ads keep failing (Basic Launch has ads disabled, adblock, no fill), stop
+// offering ad buttons for a while so players are never shown dead buttons.
+let adFailures = 0;
+let adsSuppressedUntil = 0;
+function noteAdResult(ok, reason) {
+  if (ok) { adFailures = 0; return; }
+  if (reason === 'busy' || reason === 'cooldown') return;
+  adFailures++;
+  if (adFailures >= 2) adsSuppressedUntil = Date.now() + 10 * 60 * 1000;
+}
+
+/** Rewarded/midgame ads can be offered only where an ad system exists and works. */
+export function adsSupported() {
+  if (!sdk && !mockAds) return false;
+  return Date.now() >= adsSuppressedUntil;
+}
 
 function requestAd(type) {
   return new Promise((resolve) => {
@@ -102,7 +116,9 @@ function mockAd(type, cbs) {
 /** Midgame (interstitial) ad at natural breaks. Silently skipped when too soon. */
 export async function showMidgame() {
   if (Date.now() - lastMidgame < MIDGAME_MIN_INTERVAL) return { ok: false, reason: 'cooldown' };
+  if (!adsSupported()) return { ok: false, reason: 'unavailable' };
   const res = await requestAd('midgame');
+  noteAdResult(res.ok, res.reason);
   if (res.ok) lastMidgame = Date.now();
   return res;
 }
@@ -110,6 +126,7 @@ export async function showMidgame() {
 /** Rewarded ad. Resolves {ok:true} only when the reward must be granted. */
 export async function showRewarded() {
   const res = await requestAd('rewarded');
+  noteAdResult(res.ok, res.reason);
   if (res.ok) lastMidgame = Date.now(); // avoid back-to-back ads
   return res;
 }
