@@ -31,6 +31,8 @@ export function detectLanguage() {
 
 async function load(id) {
   if (cache[id]) return cache[id];
+  // Single-file builds (e.g. a shareable preview) embed locales in window.__LOCALES.
+  if (window.__LOCALES && window.__LOCALES[id]) { cache[id] = window.__LOCALES[id]; return cache[id]; }
   const res = await fetch(`locales/${id}.json`, { cache: 'force-cache' });
   if (!res.ok) throw new Error(`locale ${id} ${res.status}`);
   cache[id] = await res.json();

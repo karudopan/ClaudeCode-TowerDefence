@@ -1,6 +1,6 @@
 {
   "name": "lantern-keep",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Lantern Keep: Idle Defense - mobile-first idle merge tower defense for CrazyGames",
   "type": "module",
@@ -8,7 +8,8 @@
     "build": "node tools/build.mjs",
     "dev": "node tools/serve.mjs",
     "balance": "node tools/balance-sim.mjs",
-    "check-locales": "node tools/check-locales.mjs"
+    "check-locales": "node tools/check-locales.mjs",
+    "build:preview": "node tools/build-artifact.mjs dist/lantern-keep-preview.html"
   },
   "devDependencies": {
     "esbuild": "0.24.0"

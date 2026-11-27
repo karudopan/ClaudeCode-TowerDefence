@@ -8,6 +8,7 @@ npm run dev            # http://localhost:8080  (add ?mockads to simulate ads)
 npm run build          # -> dist/ and dist.zip (upload to CrazyGames)
 npm run balance -- 150 # headless progression simulation
 npm run check-locales  # translation completeness check
+npm run build:preview  # single-file offline preview (no SDK, locales inlined)
 ```
 
 Languages: EN · JA · ES · PT-BR · FR · DE · RU · TR · KO · ZH
