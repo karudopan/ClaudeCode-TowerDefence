@@ -12,7 +12,10 @@
 | `battle.js` | **Pure battle simulation** (no DOM). Fixed-step `step(dt)`, deterministic RNG, emits `events[]` |
 | `meta.js` | Save schema, migration, derived modifiers, purchases, offline calc, daily quests, chest |
 | `render.js` | Canvas renderer: sprite cache, pre-rendered background, particles, effect queue |
-| `main.js` | Controller: boot, screens, HUD, input, loop, rewards, ads flow, tutorial, persistence |
+| `main.js` | Boot, battle controller, HUD (incl. boss bar), input, loop, tutorial + one-time tips, results |
+| `home.js` | Home tabs (Battle, Wisps, Sanctum, Dawn, Journal), menus and modals (offline, daily gift, settings, language picker, account) |
+| `state.js` | Shared game state `G`, save load/persist, `grant()` |
+| `progression.js` | Dawn prestige and talents, achievements, skins, seasonal events, daily login gift (pure functions) |
 | `ui.js` | DOM helpers (modal stack, toast, screen switching, vibration) |
 | `i18n.js` | Locale loading, `t()`, DOM application, number/time formatting |
 | `sdk.js` | CrazyGames SDK v3 wrapper with safe fallbacks |
@@ -30,15 +33,23 @@
 - DPR is capped at 2. The background (sky, path, cobbles, slots) is pre-rendered once per region and size into an offscreen canvas.
 - Wisps (6 types × 7 tiers), enemies and glows are pre-rendered sprites (cached per scale), so a frame is mostly `drawImage`.
 - No `shadowBlur` per frame (it is used only inside cached sprites). Particles are capped at 220 (90 in saver mode); floating texts are capped at 30.
-- Measured: about 50 fps with 4× CPU throttling in headless Chromium with software rendering (real devices use GPU canvas).
+- Measured: 42–50 fps with 4× CPU throttling in headless Chromium with software rendering, in a late-game Endless battle with snow and the animated skin (real devices use GPU canvas).
+- The first rAF timestamp can precede `performance.now()`. Negative dt is clamped to 0 (this fixed a real crash found in testing).
 
 ## Input
 - Pointer Events with `touch-action: none` on the field. Drag starts on an occupied slot. The drop target is checked 18px above the finger so the finger doesn't hide the wisp. Tapping a wisp shows its info.
 - Valid merge targets pulse while dragging. Double-tap zoom, pinch, context menu and text selection are disabled.
 
+## Long-term systems
+- `progression.js` holds only pure functions over the save. `tools/balance-sim.mjs` uses them to simulate Dawn decisions.
+- Unlocks use `max(cleared, bestCleared)`, so a Dawn never takes features away.
+- Seasonal events come from the local date (`activeEvent`). Event progress is keyed per occurrence (`harvest-2026`), so a new year starts fresh. On localhost, `?event=winter` forces an event for testing.
+- Achievements are checked once per second during battle and at results. A new completion shows one merged notice; the player claims the reward in the Journal.
+
 ## Save system
 - Key `lanternkeep_save_v1`, JSON. Writes go to the **CrazyGames Data module** (`SDK.data.setItem`, cloud-synced for logged-in users) and to `localStorage` as a fallback. Reads prefer the SDK.
-- `migrate()` merges onto defaults and validates numbers, so adding fields never breaks old saves.
+- `migrate()` merges onto defaults and validates numbers, so adding fields never breaks old saves (v1 → v2 migrates automatically: `bestCleared`, `talents`, `skins`, `login`, `event`, `stats` extensions).
+- CrazyGames account: on sign-in (`showAuthPrompt` / `addAuthListener`) the game compares the local and account saves by a progress score (Sunstones > best stage > stage) and keeps the further one.
 - Saved on: purchases (debounced 400ms), run end, every ~15s, `visibilitychange: hidden`, `pagehide`.
 
 ## Offline time

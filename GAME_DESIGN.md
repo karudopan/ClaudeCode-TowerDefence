@@ -51,12 +51,16 @@ Session targets: first fun within 10 seconds (summon → merge in the tutorial),
 | Volt 雷 | chain lightning (2 + ★/2 jumps) | stage 2 |
 | Venom 毒 | poison damage over time, good vs tanks | stage 4 |
 | Radiant 光 | slow heavy beam, 25% crit ×3, ×2 vs bosses | stage 7 |
+| Terra 大地 | heavy boulders, 12% (+2%/★) chance to stun 0.7s (bosses 30%) | stage 10 |
+| Eclipse 蝕 | blades deal +0–100% vs wounded targets, execute non-bosses under 12% (+1%/★) HP | stage 13 |
+
+**Awakening (★7):** a ★7 wisp is *Awakened*: ×1.5 damage, a crown and a rotating prismatic halo, and every 6th attack triggers a nova (80% damage to all enemies within radius 100).
 
 Deck: 3 to 5 types. Fewer types mean more frequent merges (a real strategy choice).
 
 ### Enemies
-Shade (basic), Flitter (fast), Brute (tank), Mite Swarm (groups of 3), Wraith (35% armor, immune to slow, from stage 2), Splitter (splits into 2 Shades, from stage 3).
-Bosses rotate by stage: **Gloom Golem** (stone skin: 75% damage reduction for 2s every 6s), **Night Hag** (summons Shades), **Abyss Wyrm** (dashes at ×3 speed).
+Shade (basic), Flitter (fast), Brute (tank), Mite Swarm (groups of 3), Wraith (35% armor, immune to slow, from stage 2), Splitter (splits into 2 Shades, from stage 3), **Mender** (heals allies within radius 70 by 6% of max HP every 2.4s, from stage 4).
+Bosses rotate by stage: **Gloom Golem** (stone skin: 75% damage reduction for 2s every 6s), **Night Hag** (summons Shades), **Abyss Wyrm** (dashes at ×3 speed), **Shroud Moth** (silences 2 random wisps for 3s every 7s; this punishes relying on one carry). A HUD boss bar shows HP and when the shield is active.
 
 ## 5. Stages & regions
 5 regions × 5 stages, each with its own palette and description: Whispering Woods, Sunken Marsh, Frostfang Pass, Ashen Ruins, Starfall Peak. After stage 25, **Eternal Night N** continues forever (palettes cycle, numbers keep scaling).
@@ -70,8 +74,21 @@ Bosses rotate by stage: **Gloom Golem** (stone skin: 75% damage reduction for 2s
 - **Daily quests**: 3 random quests per day out of 6 types; rewards scale with progress.
 - **Lucky Chest**: every 15 min via rewarded ad, or every 60 min for free when ads are unavailable.
 
+### Dawn (prestige, unlocked by clearing stage 15)
+Performing **Dawn** resets stage progress, Moonstones and the Sanctum. In exchange it grants **Sunstones** = ⌊2·(cleared−12)^1.45⌋ (stage 15 → 9, 20 → 40, 30 → 132). Wisp levels, Essence, records, skins and achievements are kept, and features never re-lock (they follow the best-ever stage). Sunstones buy permanent **Dawn Talents**:
+Radiance (×1.25 damage per level), Bounty (+30% Moonstones), Bloom (+25% Essence), Memory (start with 3 stages cleared per level), Ember Heart (free ★2 wisps at battle start), Twin Souls (4% chance a summon is ★2), Echo (−8% skill cooldown), Golden Hour (+40% idle rate, +1h cap), Swift Night (x3 speed).
+This turns the old stage-25 wall into a repeating loop: first Dawn after ~4h, then roughly every 3–4h, each cycle going further.
+
+### Achievements, skins, events, daily gift
+- **27 achievements** (stages, kills, merges, ★5–★7, Endless waves, all bosses, Flare uses, Dawns, login days) reward Essence or Sunstones, and 8 of them unlock **lantern skins**.
+- **13 lantern skins**: cosmetic only, never pay-to-win. Classic, Jade, Rose, Azure, Amethyst, Solar, Prism (animated), Daybreak, Moonlit, plus 4 event skins.
+- **Seasonal events** (by local date): Hollow Harvest (Oct–Nov), Winter Lights (Dec–mid Jan), Sakura Night (mid Mar–Apr), Firefly Summer (Jul–Aug). Each adds +25% battle Moonstones, themed ambient particles (leaves, snow, petals, fireflies) and a goal of defeating 5,000 enemies for that event's skin.
+- **Daily gift**: a 7-day streak calendar (day 7 includes a Sunstone once Dawn is unlocked), with an optional rewarded ad to double it.
+- **One-time tips** explain Empower, Flare on bosses, Awakening, Menders and the Moth the first time they matter.
+- **Region music**: each region has its own generated chord progression, scale and tempo, and the camp has a calm theme.
+
 ## 7. Idle / offline
-Rate = 4 × 1.45^(progress−1) Moonstones per minute × Moonlight × Dreaming bonuses (about 20% of active play). Cap is 4h + 1h per Dreaming level. A minimum of 2 minutes away is required. A rewarded ad doubles the claim. Clock rollback gives nothing (negative time is ignored).
+Rate = 4 × 1.45^(progress−1) Moonstones per minute × Moonlight × Dreaming bonuses (about 20% of active play). Cap is 4h + 1h per Dreaming level + 1h per Golden Hour level. A minimum of 2 minutes away is required. A rewarded ad doubles the claim. Clock rollback gives nothing (negative time is ignored).
 
 ## 8. UX principles (mobile)
 - Portrait only. A landscape phone shows a "rotate" hint.
@@ -85,4 +102,4 @@ Rate = 4 × 1.45^(progress−1) Moonstones per minute × Moonlight × Dreaming b
 - 100% synthesized WebAudio: SFX for every action plus generative ambient music (pad chords and pentatonic plucks). Zero audio files.
 
 ## 10. Monetization (see CRAZYGAMES.md)
-Rewarded: double battle rewards, double offline rewards, Rekindle, Lucky Chest. Midgame: only at natural breaks (leaving the results screen), never in the first 3 runs, at most once every 3 minutes. The game is fully playable with zero ads.
+Rewarded: double battle rewards, double offline rewards, double daily gift, Rekindle, Lucky Chest. Midgame: only at natural breaks (leaving the results screen), never in the first 3 runs, at most once every 3 minutes. The game is fully playable with zero ads.

@@ -247,6 +247,7 @@ export class Battle {
     };
     pathPos(e.d, e);
     this.enemies.push(e);
+    this.spawned = (this.spawned || 0) + 1;
     if (def.boss) this.events.push({ t: 'boss', type, major });
     return e;
   }
@@ -581,6 +582,10 @@ export class Battle {
     if (this.endless) moon *= 1.25;
     moon *= mult;
     if (this.won) moon *= 1.5;
+    // Rewards follow how many enemies were actually defeated, so idling with
+    // an empty board while waves time out is not a farming strategy.
+    const killRatio = this.spawned ? Math.min(1, this.stats.kills / this.spawned) : 0;
+    moon *= 0.25 + 0.75 * killRatio;
     const essence = Math.round((this.stats.bosses * 3 + (this.won ? 4 : 0)) * Math.pow(1.2, this.stage - 1) * (this.mods.essMult || 1));
     return { moon: Math.round(moon), essence };
   }
