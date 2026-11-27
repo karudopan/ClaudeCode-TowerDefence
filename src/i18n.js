@@ -3,7 +3,16 @@
 export const LANGS = [
   { id: 'en', name: 'English' },
   { id: 'ja', name: '日本語' },
+  { id: 'es', name: 'Español' },
+  { id: 'pt', name: 'Português (BR)' },
+  { id: 'fr', name: 'Français' },
+  { id: 'de', name: 'Deutsch' },
+  { id: 'ru', name: 'Русский' },
+  { id: 'tr', name: 'Türkçe' },
+  { id: 'ko', name: '한국어' },
+  { id: 'zh', name: '简体中文' },
 ];
+const LOCALE_TAG = { en: 'en-US', ja: 'ja-JP', es: 'es-ES', pt: 'pt-BR', fr: 'fr-FR', de: 'de-DE', ru: 'ru-RU', tr: 'tr-TR', ko: 'ko-KR', zh: 'zh-CN' };
 const FALLBACK = 'en';
 const cache = {};
 let lang = FALLBACK;
@@ -66,7 +75,7 @@ const SUFFIX = ['', 'K', 'M', 'B', 'T'];
 export function fmt(n) {
   if (!Number.isFinite(n)) return '0';
   n = Math.floor(n);
-  if (n < 10000) return n.toLocaleString(lang === 'ja' ? 'ja-JP' : 'en-US');
+  if (n < 10000) return n.toLocaleString(LOCALE_TAG[lang] || 'en-US');
   let i = 0;
   let v = n;
   while (v >= 1000 && i < 50) { v /= 1000; i++; }
@@ -79,6 +88,7 @@ export function fmt(n) {
 export function fmtDuration(sec) {
   sec = Math.max(0, Math.floor(sec));
   const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  if (h >= 48) return t('time.dh', { d: Math.floor(h / 24), h: h % 24 });
   if (h > 0) return t('time.hm', { h, m });
   if (m > 0) return t('time.ms', { m, s });
   return t('time.s', { s });

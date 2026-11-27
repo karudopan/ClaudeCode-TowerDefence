@@ -53,6 +53,9 @@
   <symbol id="i-vibrate" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3 8v8M21 8v8"/></symbol>
   <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="21" y="10" width="2" height="4" fill="currentColor"/><path fill="currentColor" d="M11 8.5L7 13h3l-1 3 4-4.5h-3z"/></symbol>
   <symbol id="i-number" viewBox="0 0 24 24"><text x="12" y="17" text-anchor="middle" font-size="14" font-weight="900" fill="currentColor">123</text></symbol>
+  <symbol id="i-sunstone" viewBox="0 0 24 24"><g fill="#ffb347"><path d="M12 0l2 5h-4zM12 24l-2-5h4zM0 12l5-2v4zM24 12l-5 2v-4zM3.5 3.5l5 2.1-2.9 2.9zM20.5 20.5l-5-2.1 2.9-2.9zM3.5 20.5l2.1-5 2.9 2.9zM20.5 3.5l-2.1 5-2.9-2.9z"/></g><circle cx="12" cy="12" r="6" fill="#ffd36b"/><circle cx="12" cy="12" r="3.6" fill="#fff6d0"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path fill="currentColor" d="M6 2h12v2h4v3a5 5 0 0 1-5 5h-.4A6 6 0 0 1 13 15.9V18h4v4H7v-4h4v-2.1A6 6 0 0 1 7.4 12H7a5 5 0 0 1-5-5V4h4zm0 4H4v1a3 3 0 0 0 2 2.8zm12 0v3.8A3 3 0 0 0 20 7V6z"/></symbol>
+  <symbol id="i-cloudsave" viewBox="0 0 24 24"><path fill="currentColor" d="M6 20a5 5 0 0 1-.6-10A7 7 0 0 1 19 9.5 5 5 0 0 1 18 20z"/><path fill="#1b2450" d="M11 17v-4H8.5l3.5-4 3.5 4H13v4z"/></symbol>
   <symbol id="i-gift" viewBox="0 0 24 24"><path fill="#ff7aa8" d="M3 9h18v4H3zM4 13h16v9H4z"/><path fill="#ffd36b" d="M10.5 9h3v13h-3z"/><path fill="none" stroke="#ffd36b" stroke-width="2" d="M12 9C10 4 6 5 7 7.5S12 9 12 9zm0 0c2-5 6-4 5-1.5S12 9 12 9z"/></symbol>
 </svg>
 
@@ -80,19 +83,22 @@
     <header class="topbar">
       <div class="currency" id="cur-moon"><svg class="ic"><use href="#i-moon"/></svg><b>0</b></div>
       <div class="currency" id="cur-essence"><svg class="ic"><use href="#i-essence"/></svg><b>0</b></div>
+      <div class="currency hidden" id="cur-sun"><svg class="ic"><use href="#i-sunstone"/></svg><b>0</b></div>
       <button class="btn-icon" id="btn-settings" data-i18n-aria="settings.title"><svg class="ic"><use href="#i-gear"/></svg></button>
     </header>
     <main class="home-body">
       <section class="panel-tab active" id="tab-play"></section>
       <section class="panel-tab" id="tab-wisps"></section>
       <section class="panel-tab" id="tab-sanctum"></section>
-      <section class="panel-tab" id="tab-quests"></section>
+      <section class="panel-tab" id="tab-dawn"></section>
+      <section class="panel-tab" id="tab-journal"></section>
     </main>
     <nav class="bottom-nav">
       <button class="nav-btn active" data-tab="play"><svg class="ic"><use href="#i-swords"/></svg><span data-i18n="nav.play"></span></button>
       <button class="nav-btn" data-tab="wisps"><svg class="ic"><use href="#i-orb"/></svg><span data-i18n="nav.wisps"></span><i class="dot"></i></button>
       <button class="nav-btn" data-tab="sanctum"><svg class="ic"><use href="#i-temple"/></svg><span data-i18n="nav.sanctum"></span><i class="dot"></i></button>
-      <button class="nav-btn" data-tab="quests"><svg class="ic"><use href="#i-scroll"/></svg><span data-i18n="nav.quests"></span><i class="dot"></i></button>
+      <button class="nav-btn" data-tab="dawn"><svg class="ic"><use href="#i-sunstone"/></svg><span data-i18n="nav.dawn"></span><i class="dot"></i></button>
+      <button class="nav-btn" data-tab="journal"><svg class="ic"><use href="#i-scroll"/></svg><span data-i18n="nav.quests"></span><i class="dot"></i></button>
     </nav>
   </div>
 
@@ -110,6 +116,7 @@
     </header>
     <div class="field-wrap" id="field-wrap">
       <canvas id="field"></canvas>
+      <div id="boss-bar" class="boss-bar hidden"><span class="boss-name"></span><div class="boss-track"><div class="boss-fill"></div></div></div>
       <div id="banner" class="banner"></div>
       <div id="tutorial" class="tutorial hidden"><div class="tut-text"></div><div class="tut-hand"></div></div>
     </div>

@@ -1,6 +1,6 @@
 // Canvas renderer for the battlefield. Everything is procedural; expensive
 // shapes are pre-rendered into sprite caches so each frame is mostly drawImage.
-import { FIELD_W, FIELD_H, WISPS, ENEMIES, PATH, COLS, ROWS, CELL, BOARD_X, BOARD_Y, LANTERN_POS, PORTAL_POS, MAX_TIER, regionOf } from './data.js';
+import { FIELD_W, FIELD_H, WISPS, ENEMIES, PATH, COLS, ROWS, CELL, BOARD_X, BOARD_Y, LANTERN_POS, PORTAL_POS, MAX_TIER, regionOf, SKINS, NOVA_RADIUS } from './data.js';
 import { slotCenter, SLOT_COUNT } from './battle.js';
 import { fmt } from './i18n.js';
 
@@ -24,6 +24,47 @@ export class Renderer {
     this.dmgNumbers = true;
     this.drag = null; // {slot, x, y}
     this.highlight = null; // slot under drag
+    this.skinId = 'classic';
+    this.season = null; // 'snow' | 'petals' | 'leaves' | 'fireflies'
+    this.ambient = [];
+  }
+
+  setSkin(id) { this.skinId = SKINS[id] ? id : 'classic'; }
+  setSeason(fx) {
+    if (this.season === fx) return;
+    this.season = fx;
+    this.ambient = [];
+    if (!fx) return;
+    const n = fx === 'fireflies' ? 18 : 34;
+    for (let i = 0; i < n; i++) this.ambient.push(this.newAmbient(true));
+  }
+  newAmbient(anywhere) {
+    const fx = this.season;
+    return {
+      x: Math.random() * FIELD_W, y: anywhere ? Math.random() * FIELD_H : -10,
+      vx: fx === 'leaves' ? 10 + Math.random() * 16 : (Math.random() - 0.5) * 10,
+      vy: fx === 'fireflies' ? (Math.random() - 0.5) * 8 : fx === 'snow' ? 14 + Math.random() * 16 : 18 + Math.random() * 14,
+      r: fx === 'snow' ? 1 + Math.random() * 1.8 : 2.5 + Math.random() * 2.5,
+      rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 3, ph: Math.random() * 6.28,
+    };
+  }
+  drawAmbient(dt) {
+    if (!this.season || this.saver) return;
+    const ctx = this.ctx;
+    const fx = this.season;
+    for (let i = 0; i < this.ambient.length; i++) {
+      const a = this.ambient[i];
+      a.ph += dt; a.rot += a.vr * dt;
+      a.x += (a.vx + Math.sin(a.ph * 1.3) * 8) * dt; a.y += a.vy * dt;
+      if (a.y > FIELD_H + 10 || a.x > FIELD_W + 10 || a.x < -10 || (fx === 'fireflies' && (a.y < -10))) { this.ambient[i] = this.newAmbient(fx === 'fireflies'); continue; }
+      if (fx === 'snow') { ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, TAU); ctx.fill(); }
+      else if (fx === 'fireflies') { this.blit(this.glow('#e6ff8a', 10), a.x, a.y, 1, 0.35 + 0.35 * Math.sin(a.ph * 3)); }
+      else {
+        ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(a.rot);
+        ctx.fillStyle = fx === 'petals' ? 'rgba(255,190,215,0.85)' : (i % 2 ? 'rgba(255,140,50,0.8)' : 'rgba(220,90,40,0.8)');
+        ctx.beginPath(); ctx.ellipse(0, 0, a.r, a.r * 0.55, 0, 0, TAU); ctx.fill(); ctx.restore();
+      }
+    }
   }
 
   resize(cssW, cssH, saver) {
@@ -200,6 +241,12 @@ export class Renderer {
         case 'boss': this.shake = 0.35; break;
         case 'shield': this.rings.push({ x: ev.x, y: ev.y, r: 20, max: 34, life: 0.5, t: 0, color: '#ffae3d' }); break;
         case 'summonFx': this.burst(ev.x, ev.y, '#c46bff', 10, 80, 0.5); break;
+        case 'nova': this.rings.push({ x: ev.x, y: ev.y, r: 10, max: NOVA_RADIUS, life: 0.45, t: 0, color: WISPS[ev.el].glow }); this.burst(ev.x, ev.y, WISPS[ev.el].color, this.saver ? 6 : 14, 160, 0.45); break;
+        case 'stun': this.text(ev.x, ev.y - 14, '✦', '#ffe2b0', 13, 0.5); break;
+        case 'execute': this.lines.push({ x1: ev.x - 12, y1: ev.y - 12, x2: ev.x + 12, y2: ev.y + 12, life: 0.25, t: 0, color: '#ff4f8b', w: 4 }); this.burst(ev.x, ev.y, '#ff4f8b', 10, 120, 0.4); break;
+        case 'heal': this.rings.push({ x: ev.x, y: ev.y, r: 8, max: ev.r, life: 0.5, t: 0, color: '#7dffb2' }); break;
+        case 'shroud': { const p = slotCenter(ev.slot); this.lines.push({ x1: ev.x, y1: ev.y, x2: p.x, y2: p.y, life: 0.4, t: 0, color: '#ffe14d', w: 2 }); this.burst(p.x, p.y, '#2a1a3a', 12, 60, 0.6); break; }
+        case 'awaken': { const p = slotCenter(ev.slot); this.flash = 0.35; this.flashColor = WISPS[ev.el].glow; this.shake = 0.3; this.burst(p.x, p.y, '#ffffff', 30, 200, 0.7); this.rings.push({ x: p.x, y: p.y, r: 10, max: 80, life: 0.6, t: 0, color: '#ff9df5' }); break; }
         default: break;
       }
     }
@@ -219,7 +266,7 @@ export class Renderer {
   // ---------- frame ----------
   draw(b, dt) {
     const ctx = this.ctx;
-    this.time += dt;
+    if (dt > 0) this.time += dt;
     this.buildBg(b.stage);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(this.bg, 0, 0);
@@ -239,8 +286,11 @@ export class Renderer {
     // lantern
     const hpPct = b.hp / b.maxHp;
     const flick = 0.85 + Math.sin(T * 9) * 0.05 + Math.sin(T * 23) * 0.04;
-    this.blit(this.glow('#ffc560', 60), LANTERN_POS.x, LANTERN_POS.y - 16, 0.6 + hpPct * 0.5, flick * (0.4 + hpPct * 0.6));
-    this.blit(this.sprite('lantern', 40, 56, drawLantern), LANTERN_POS.x, LANTERN_POS.y - 12);
+    const skin = SKINS[this.skinId] || SKINS.classic;
+    const glowCol = skin.prism ? PRISM[Math.abs(Math.floor(T * 2)) % PRISM.length] : skin.glow;
+    this.blit(this.glow(glowCol, 60), LANTERN_POS.x, LANTERN_POS.y - 16, 0.6 + hpPct * 0.5, flick * (0.4 + hpPct * 0.6));
+    this.blit(this.sprite('lantern:' + this.skinId, 40, 56, (g, w, h) => drawLantern(g, w, h, skin)), LANTERN_POS.x, LANTERN_POS.y - 12);
+    this.drawAmbient(dt);
 
     // merge highlights while dragging
     if (this.drag) {
@@ -267,7 +317,21 @@ export class Renderer {
       const p = slotCenter(i);
       const bob = Math.sin(T * 2.4 + i) * 1.5;
       const pop = 1 + w.pop * 0.35;
+      if (w.tier >= MAX_TIER) {
+        // Awakened: rotating prismatic halo.
+        ctx.lineWidth = 2.5;
+        for (let k = 0; k < 3; k++) {
+          ctx.strokeStyle = PRISM[Math.abs(k + Math.floor(T * 3)) % PRISM.length];
+          const a0 = T * 2.2 + k * 2.09;
+          ctx.beginPath(); ctx.arc(p.x, p.y + bob, 30, a0, a0 + 1.3); ctx.stroke();
+        }
+      }
       this.blit(this.wispSprite(w.el, w.tier), p.x, p.y + bob, pop);
+      if (w.shroud > 0) {
+        ctx.fillStyle = 'rgba(10,6,20,0.62)'; ctx.beginPath(); ctx.arc(p.x, p.y + bob, 25, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,225,77,0.5)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]);
+        ctx.beginPath(); ctx.arc(p.x, p.y + bob, 26, T * 2, T * 2 + 5); ctx.stroke(); ctx.setLineDash([]);
+      }
     }
 
     // enemies
@@ -283,6 +347,10 @@ export class Renderer {
       if (e.slowT > 0) this.blit(this.glow('#5ed0ff', def.size * 1.5), e.x, e.y + wob, 1, 0.5);
       if (e.poisonT > 0) this.blit(this.glow('#c46bff', def.size * 1.3), e.x, e.y + wob, 1, 0.4);
       if (e.shieldT > 0) { ctx.strokeStyle = 'rgba(255,174,61,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(e.x, e.y, def.size + 4, 0, TAU); ctx.stroke(); }
+      if (e.stunT > 0) {
+        ctx.fillStyle = '#ffe2b0';
+        for (let k = 0; k < 3; k++) { const a = T * 6 + k * 2.09; ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * def.size * 0.8, e.y - def.size - 4 + Math.sin(a) * 2, 1.8, 0, TAU); ctx.fill(); }
+      }
       if (e.hp < e.maxHp) {
         const bw = e.boss ? 44 : def.size * 2;
         const y = e.y - def.size - (e.boss ? 10 : 6);
@@ -406,6 +474,12 @@ function drawWisp(g, cx, cy, R, el, tier) {
   // highlight
   g.fillStyle = 'rgba(255,255,255,0.55)';
   g.beginPath(); g.ellipse(cx - R * 0.42, cy - R * 0.5, R * 0.2, R * 0.12, -0.6, 0, TAU); g.fill();
+  if (tier >= MAX_TIER) {
+    // crown for Awakened wisps
+    g.fillStyle = '#ffe680'; g.strokeStyle = '#7a4b00'; g.lineWidth = 1;
+    const ty = cy - R - 2;
+    g.beginPath(); g.moveTo(cx - 8, ty + 4); g.lineTo(cx - 9, ty - 4); g.lineTo(cx - 4, ty); g.lineTo(cx, ty - 6); g.lineTo(cx + 4, ty); g.lineTo(cx + 9, ty - 4); g.lineTo(cx + 8, ty + 4); g.closePath(); g.fill(); g.stroke();
+  }
   // tier pips (stars) along bottom arc
   const n = tier;
   for (let k = 0; k < n; k++) {
@@ -423,6 +497,8 @@ function glyph(g, el) {
     case 'volt': g.moveTo(2, -8); g.lineTo(-4, 1); g.lineTo(1, 1); g.lineTo(-2, 8); g.lineTo(5, -2); g.lineTo(0, -2); g.closePath(); g.fill(); break;
     case 'venom': g.moveTo(0, -8); g.quadraticCurveTo(7, 1, 0, 6); g.quadraticCurveTo(-7, 1, 0, -8); g.fill(); break;
     case 'radiant': for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, r = k % 2 ? 3.5 : 8; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); break;
+    case 'terra': g.moveTo(-8, 6); g.lineTo(-3, -4); g.lineTo(0, 0); g.lineTo(3, -7); g.lineTo(8, 6); g.closePath(); g.fill(); break;
+    case 'eclipse': g.arc(0, 0, 7, 0, Math.PI * 2); g.fill(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(3.5, -2.5, 6, 0, Math.PI * 2); g.fill(); g.globalCompositeOperation = 'source-over'; break;
     default: break;
   }
 }
@@ -479,6 +555,22 @@ function drawEnemy(g, cx, cy, def, type) {
     g.beginPath(); g.arc(cx, cy - s * 0.15, s * 0.75, Math.PI, 0); g.lineTo(cx + s * 0.75, cy + s * 0.1); g.lineTo(cx - s * 0.75, cy + s * 0.1); g.fill();
   }
   if (type === 'splitter') { g.strokeStyle = hexA(def.eye, 0.8); g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, cy - s); g.lineTo(cx - 2, cy - s * 0.3); g.lineTo(cx + 2, cy + s * 0.2); g.lineTo(cx, cy + s * 0.8); g.stroke(); }
+  if (type === 'mender') {
+    g.fillStyle = '#7dffb2';
+    g.fillRect(cx - s * 0.12, cy - s * 1.25, s * 0.24, s * 0.7); g.fillRect(cx - s * 0.35, cy - s * 1.02, s * 0.7, s * 0.24);
+  }
+  if (type === 'moth') {
+    g.fillStyle = hexA('#5a3a6e', 0.9); g.strokeStyle = hexA(def.eye, 0.6); g.lineWidth = 1.2;
+    for (const d of [-1, 1]) {
+      g.beginPath(); g.moveTo(cx + d * s * 0.6, cy - s * 0.2);
+      g.quadraticCurveTo(cx + d * s * 1.7, cy - s * 1.4, cx + d * s * 1.55, cy + s * 0.2);
+      g.quadraticCurveTo(cx + d * s * 1.3, cy + s * 0.9, cx + d * s * 0.6, cy + s * 0.4); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = hexA(def.eye, 0.55); g.beginPath(); g.arc(cx + d * s * 1.15, cy - s * 0.35, s * 0.18, 0, TAU); g.fill(); g.fillStyle = hexA('#5a3a6e', 0.9);
+    }
+    g.strokeStyle = hexA(def.eye, 0.8); g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(cx - s * 0.2, cy - s * 0.9); g.quadraticCurveTo(cx - s * 0.5, cy - s * 1.5, cx - s * 0.7, cy - s * 1.45); g.stroke();
+    g.beginPath(); g.moveTo(cx + s * 0.2, cy - s * 0.9); g.quadraticCurveTo(cx + s * 0.5, cy - s * 1.5, cx + s * 0.7, cy - s * 1.45); g.stroke();
+  }
   if (type === 'runner') { g.strokeStyle = hexA(def.eye, 0.5); g.lineWidth = 1.5; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(cx - s * 1.6, cy - s * 0.4 + k * s * 0.4); g.lineTo(cx - s * 1.1, cy - s * 0.4 + k * s * 0.4); g.stroke(); } }
   if (def.boss) { star(g, cx, cy - s * 1.15 - (type === 'hag' ? s * 0.6 : 0), s * 0.28, '#ffd24d', '#7a4b00'); }
   // eyes
@@ -492,22 +584,36 @@ function drawEnemy(g, cx, cy, def, type) {
   void eg;
 }
 
-function drawLantern(g, w, h) {
+const PRISM = ['#ff9df5', '#9da8ff', '#7de8ff', '#9dffb8', '#ffe680', '#ffb08a'];
+function drawLantern(g, w, h, skin = SKINS.classic) {
   const cx = w / 2;
+  const frame = skin.frame;
   // post
   g.fillStyle = '#3a2a1e'; g.fillRect(cx - 2.5, h * 0.55, 5, h * 0.45);
   g.fillStyle = '#5a4030'; g.fillRect(cx - 9, h - 5, 18, 5);
-  // cage
-  g.fillStyle = '#2a1e14';
+  // cap
+  g.fillStyle = frame;
   g.beginPath(); g.moveTo(cx - 12, 14); g.lineTo(cx + 12, 14); g.lineTo(cx + 9, 8); g.lineTo(cx - 9, 8); g.closePath(); g.fill();
   g.beginPath(); g.moveTo(cx - 6, 8); g.lineTo(cx, 2); g.lineTo(cx + 6, 8); g.fill();
   const glass = g.createRadialGradient(cx, 24, 1, cx, 24, 13);
-  glass.addColorStop(0, '#fffbe0'); glass.addColorStop(0.4, '#ffd36b'); glass.addColorStop(1, '#ff9a3d');
-  g.fillStyle = glass; g.fillRect(cx - 10, 14, 20, 20);
-  g.strokeStyle = '#2a1e14'; g.lineWidth = 2;
-  g.strokeRect(cx - 10, 14, 20, 20);
-  g.beginPath(); g.moveTo(cx, 14); g.lineTo(cx, 34); g.stroke();
-  g.fillStyle = '#2a1e14'; g.fillRect(cx - 12, 33, 24, 4);
+  glass.addColorStop(0, skin.glass[0]); glass.addColorStop(0.4, skin.glass[1]); glass.addColorStop(1, skin.glass[2]);
+  g.fillStyle = glass;
+  if (skin.pumpkin) {
+    g.beginPath(); g.ellipse(cx, 24, 13, 11, 0, 0, TAU); g.fill();
+    g.strokeStyle = frame; g.lineWidth = 1.5;
+    g.beginPath(); g.ellipse(cx, 24, 5, 11, 0, 0, TAU); g.stroke();
+    g.fillStyle = '#3a1a06';
+    g.beginPath(); g.moveTo(cx - 7, 21); g.lineTo(cx - 3, 21); g.lineTo(cx - 5, 17); g.fill();
+    g.beginPath(); g.moveTo(cx + 7, 21); g.lineTo(cx + 3, 21); g.lineTo(cx + 5, 17); g.fill();
+    g.beginPath(); g.moveTo(cx - 7, 27); g.quadraticCurveTo(cx, 32, cx + 7, 27); g.lineTo(cx + 4, 28.5); g.lineTo(cx, 27.5); g.lineTo(cx - 4, 28.5); g.closePath(); g.fill();
+  } else {
+    g.fillRect(cx - 10, 14, 20, 20);
+    g.strokeStyle = frame; g.lineWidth = 2;
+    g.strokeRect(cx - 10, 14, 20, 20);
+    g.beginPath(); g.moveTo(cx, 14); g.lineTo(cx, 34); g.stroke();
+    if (skin.prism) { g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx - 10, 24); g.lineTo(cx + 10, 24); g.stroke(); }
+  }
+  g.fillStyle = frame; g.fillRect(cx - 12, 33, 24, 4);
 }
 
 // ---------- color utils ----------
@@ -543,3 +649,19 @@ export function enemyIcon(type, px = 96) {
   return url;
 }
 export { MAX_TIER };
+
+export function lanternIcon(skinId, px = 96) {
+  const key = `l:${skinId}:${px}`;
+  if (iconCache.has(key)) return iconCache.get(key);
+  const skin = SKINS[skinId] || SKINS.classic;
+  const c = document.createElement('canvas'); c.width = px; c.height = px;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(px / 2, px * 0.38, 2, px / 2, px * 0.38, px * 0.5);
+  grd.addColorStop(0, hexA(skin.glow, 0.7)); grd.addColorStop(1, hexA(skin.glow, 0));
+  g.fillStyle = grd; g.fillRect(0, 0, px, px);
+  g.scale(px / 56, px / 56); g.translate(8, 0);
+  drawLantern(g, 40, 56, skin);
+  const url = c.toDataURL();
+  iconCache.set(key, url);
+  return url;
+}

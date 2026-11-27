@@ -4,7 +4,7 @@
 import {
   WISPS, ENEMIES, PATH, COLS, ROWS, CELL, BOARD_X, BOARD_Y, MAX_TIER,
   WAVES_PER_STAGE, TIER_DMG, TIER_RATE, LEVEL_DMG, EMPOWER_MAX, EMPOWER_BONUS,
-  EMPOWER_COST, SKILLS, BOSS_FOR_STAGE, stageRewardMult,
+  EMPOWER_COST, SKILLS, BOSS_FOR_STAGE, BOSS_IDS, stageRewardMult, AWAKEN_BONUS, NOVA_EVERY, NOVA_RADIUS, NOVA_PCT,
 } from './data.js';
 
 // Path helpers -------------------------------------------------------------
@@ -70,12 +70,13 @@ function buildWave(wave, stage, endless, rng) {
   if (wave >= 6) pool.push('swarm');
   if (stage >= 2 && wave >= 7) pool.push('wraith');
   if (stage >= 3 && wave >= 8) pool.push('splitter');
+  if (stage >= 4 && wave >= 6) pool.push('mender');
   for (let i = 0; i < count; i++) {
     const type = pool[(rng() * pool.length) | 0];
     if (type === 'swarm') { list.push('swarm', 'swarm', 'swarm'); i += 1; } else list.push(type);
   }
   if (isBossWave) {
-    const boss = endless ? ['golem', 'hag', 'wyrm'][((wave / 5) | 0) % 3] : BOSS_FOR_STAGE(stage);
+    const boss = endless ? BOSS_IDS[((wave / 5) | 0) % BOSS_IDS.length] : BOSS_FOR_STAGE(stage);
     // Boss arrives near the end of the wave.
     list.splice(Math.floor(list.length * 0.6), 0, { boss, major: majorBoss });
   }
@@ -121,10 +122,20 @@ export class Battle {
     this.revived = false;
     this.auto = { summon: false, merge: false, cast: false };
     this.autoTimer = 0;
-    this.stats = { kills: 0, merges: 0, summons: 0, bosses: 0, wavesCleared: 0, flares: 0, leaked: 0 };
+    this.stats = { kills: 0, merges: 0, summons: 0, bosses: 0, wavesCleared: 0, flares: 0, leaked: 0, maxTier: 1, bossKinds: [] };
     this.nextId = 1;
     this._p = { x: 0, y: 0 };
+    // Dawn talent "Heart": free 2-star wisps at the start.
+    for (let k = 0; k < (this.mods.heart || 0); k++) {
+      const empty = this.emptySlots();
+      if (!empty.length) break;
+      const slot = empty[(this.rng() * empty.length) | 0];
+      this.slots[slot] = this.makeWisp(this.deck[(this.rng() * this.deck.length) | 0], 2);
+      this.stats.maxTier = Math.max(this.stats.maxTier, 2);
+    }
   }
+
+  makeWisp(el, tier) { return { el, tier, cd: this.rng() * 0.5, id: this.nextId++, pop: 1, shots: 0, shroud: 0 }; }
 
   // ---- economy ----
   summonCost() {
@@ -145,8 +156,10 @@ export class Battle {
     const slot = empty[(this.rng() * empty.length) | 0];
     let el = this.deck[(this.rng() * this.deck.length) | 0];
     if (this.forceEls && this.forceEls.length) el = this.forceEls.shift();
-    this.slots[slot] = { el, tier: 1, cd: this.rng() * 0.5, id: this.nextId++, pop: 1 };
-    this.events.push({ t: 'summon', slot, el });
+    const tier = this.rng() < (this.mods.twin || 0) ? 2 : 1;
+    this.slots[slot] = this.makeWisp(el, tier);
+    if (tier > this.stats.maxTier) this.stats.maxTier = tier;
+    this.events.push({ t: 'summon', slot, el, tier });
     return slot;
   }
   canMerge(a, b) {
@@ -162,7 +175,9 @@ export class Battle {
       B.tier++; B.pop = 1; B.cd = Math.min(B.cd, 0.2);
       this.slots[from] = null;
       this.stats.merges++;
+      if (B.tier > this.stats.maxTier) this.stats.maxTier = B.tier;
       this.events.push({ t: 'merge', slot: to, el: B.el, tier: B.tier });
+      if (B.tier === MAX_TIER) this.events.push({ t: 'awaken', slot: to, el: B.el });
       return 'merge';
     }
     this.slots[to] = A; this.slots[from] = B;
@@ -211,7 +226,8 @@ export class Battle {
   wispDamage(w) {
     const def = WISPS[w.el];
     const lv = this.mods.wispLevels[w.el] || 1;
-    return def.dmg * TIER_DMG(w.tier) * LEVEL_DMG(lv) * (1 + EMPOWER_BONUS * (this.empower[w.el] || 0)) * this.mods.dmgMult;
+    const awake = w.tier >= MAX_TIER ? AWAKEN_BONUS : 1;
+    return def.dmg * TIER_DMG(w.tier) * LEVEL_DMG(lv) * (1 + EMPOWER_BONUS * (this.empower[w.el] || 0)) * this.mods.dmgMult * awake;
   }
   wispRate(w) {
     return WISPS[w.el].rate * TIER_RATE(w.tier) * this.mods.rateMult;
@@ -225,7 +241,8 @@ export class Battle {
     if (def.boss && major) hp *= 2.2;
     const e = {
       id: this.nextId++, type, hp, maxHp: hp, d: atDist, speed: def.speed * (0.95 + this.rng() * 0.1),
-      boss: !!def.boss, major, slowT: 0, slowPct: 0, poisonT: 0, poisonDps: 0, abilityT: 3, shieldT: 0,
+      boss: !!def.boss, major, slowT: 0, slowPct: 0, poisonT: 0, poisonDps: 0, abilityT: 3, shieldT: 0, stunT: 0,
+      healT: def.healCd ? def.healCd * (0.5 + this.rng() * 0.5) : 0,
       x: 0, y: 0, dead: false, hitFlash: 0, wob: this.rng() * 6.28,
     };
     pathPos(e.d, e);
@@ -261,7 +278,7 @@ export class Battle {
     const gain = Math.max(1, Math.round(emberPerKill(this.wave) * def.reward * this.mods.emberMult));
     this.embers += gain;
     this.stats.kills++;
-    if (e.boss) this.stats.bosses++;
+    if (e.boss) { this.stats.bosses++; if (!this.stats.bossKinds.includes(e.type)) this.stats.bossKinds.push(e.type); }
     this.events.push({ t: 'kill', x: e.x, y: e.y, type: e.type, gain, boss: e.boss });
     if (def.split) {
       for (let k = 0; k < def.split; k++) {
@@ -285,6 +302,7 @@ export class Battle {
     if (!target) return false;
     const def = WISPS[w.el];
     const c = slotCenter(slotIdx);
+    if (w.tier >= MAX_TIER && ++w.shots % NOVA_EVERY === 0) this.nova(target, this.wispDamage(w) * NOVA_PCT, w.el);
     let dmg = this.wispDamage(w);
     let critChance = this.mods.critChance + (def.crit || 0);
     let crit = false;
@@ -320,6 +338,15 @@ export class Battle {
     return true;
   }
 
+  nova(center, dmg, el) {
+    const cx = center.x, cy = center.y;
+    for (const o of this.enemies) {
+      if (o.dead) continue;
+      if ((o.x - cx) ** 2 + (o.y - cy) ** 2 < NOVA_RADIUS * NOVA_RADIUS) this.damage(o, dmg, 'nova', false);
+    }
+    this.events.push({ t: 'nova', x: cx, y: cy, el });
+  }
+
   nearestTo(p, exclude, maxDist) {
     let best = null, bd = maxDist * maxDist;
     for (const e of this.enemies) {
@@ -345,6 +372,23 @@ export class Battle {
         e.slowPct = Math.max(e.slowPct, e.boss ? pct * 0.5 : pct);
         e.slowT = def.slowDur;
       }
+    } else if (p.el === 'terra') {
+      const chance = def.stun + 0.02 * (p.tier - 1);
+      if (this.rng() < chance) {
+        e.stunT = Math.max(e.stunT, def.stunDur * (e.boss ? 0.3 : 1));
+        this.events.push({ t: 'stun', x: e.x, y: e.y });
+      }
+      this.events.push({ t: 'hit', x: e.x, y: e.y, el: p.el });
+      this.damage(e, p.dmg, p.el, p.crit);
+      return;
+    } else if (p.el === 'eclipse') {
+      // Deals more damage the more HP the target is missing; executes weakened non-bosses.
+      const missing = 1 - Math.max(0, e.hp / e.maxHp);
+      this.events.push({ t: 'hit', x: e.x, y: e.y, el: p.el });
+      this.damage(e, p.dmg * (1 + missing), p.el, p.crit);
+      const thr = def.execute + 0.01 * (p.tier - 1);
+      if (!e.dead && !e.boss && e.hp / e.maxHp < thr) { this.events.push({ t: 'execute', x: e.x, y: e.y }); this.kill(e); }
+      return;
     } else if (p.el === 'venom') {
       const dps = def.poisonDps * TIER_DMG(p.tier) * (p.dmg / (def.dmg * TIER_DMG(p.tier)));
       e.poisonDps = Math.max(e.poisonDps, dps);
@@ -440,7 +484,21 @@ export class Battle {
         if (e.dead) continue;
       }
       if (e.boss) this.bossAbility(e, dt);
+      const edef = ENEMIES[e.type];
+      if (edef.heal) {
+        e.healT -= dt;
+        if (e.healT <= 0) {
+          e.healT = edef.healCd;
+          let healed = false;
+          for (const o of this.enemies) {
+            if (o.dead || o === e || o.hp >= o.maxHp) continue;
+            if ((o.x - e.x) ** 2 + (o.y - e.y) ** 2 < edef.healR * edef.healR) { o.hp = Math.min(o.maxHp, o.hp + o.maxHp * (o.boss ? edef.heal * 0.15 : edef.heal)); healed = true; }
+          }
+          if (healed) this.events.push({ t: 'heal', x: e.x, y: e.y, r: edef.healR });
+        }
+      }
       let sp = e.speed;
+      if (e.stunT > 0) { e.stunT -= dt; sp = 0; }
       if (e.slowT > 0) { e.slowT -= dt; sp *= 1 - e.slowPct; } else e.slowPct = 0;
       if (e.dashT > 0) { e.dashT -= dt; sp *= 3; }
       if (frozen) sp = 0;
@@ -462,6 +520,7 @@ export class Battle {
       const w = this.slots[i];
       if (!w) continue;
       if (w.pop > 0) w.pop = Math.max(0, w.pop - dt * 3);
+      if (w.shroud > 0) { w.shroud -= dt; continue; }
       w.cd -= dt;
       if (w.cd <= 0) {
         if (this.fire(i, w)) w.cd += 1 / this.wispRate(w);
@@ -497,6 +556,17 @@ export class Battle {
       for (let k = 0; k < 2; k++) this.spawnEnemy('shade', Math.max(0, e.d - 12 - k * 14));
       this.events.push({ t: 'summonFx', x: e.x, y: e.y });
     } else if (ab === 'dash') { e.dashT = 0.8; e.abilityT = 5; this.events.push({ t: 'dash', x: e.x, y: e.y }); }
+    else if (ab === 'shroud') {
+      // Darkens two random wisps so they stop attacking for a moment.
+      e.abilityT = 7;
+      const occupied = [];
+      for (let i = 0; i < SLOT_COUNT; i++) if (this.slots[i] && this.slots[i].shroud <= 0) occupied.push(i);
+      for (let k = 0; k < 2 && occupied.length; k++) {
+        const idx = occupied.splice((this.rng() * occupied.length) | 0, 1)[0];
+        this.slots[idx].shroud = 3;
+        this.events.push({ t: 'shroud', slot: idx, x: e.x, y: e.y });
+      }
+    }
   }
 
   win() { this.over = true; this.won = true; this.events.push({ t: 'win' }); }
@@ -511,7 +581,7 @@ export class Battle {
     if (this.endless) moon *= 1.25;
     moon *= mult;
     if (this.won) moon *= 1.5;
-    const essence = Math.round((this.stats.bosses * 3 + (this.won ? 4 : 0)) * Math.pow(1.2, this.stage - 1));
+    const essence = Math.round((this.stats.bosses * 3 + (this.won ? 4 : 0)) * Math.pow(1.2, this.stage - 1) * (this.mods.essMult || 1));
     return { moon: Math.round(moon), essence };
   }
 }

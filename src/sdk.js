@@ -145,3 +145,20 @@ export function storageRemove(key) {
   try { if (sdk && sdk.data) sdk.data.removeItem(key); } catch (e) { /* ignore */ }
   try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
 }
+
+// --- CrazyGames account (optional). All calls are guarded: older SDKs or
+// other platforms simply report "no account system".
+export function accountAvailable() {
+  try { return !!(sdk && sdk.user && (sdk.user.isUserAccountAvailable !== false)); } catch (e) { return false; }
+}
+export async function getUser() {
+  try { if (sdk && sdk.user && sdk.user.getUser) return (await sdk.user.getUser()) || null; } catch (e) { /* ignore */ }
+  return null;
+}
+export async function showAuthPrompt() {
+  try { if (sdk && sdk.user && sdk.user.showAuthPrompt) return (await sdk.user.showAuthPrompt()) || null; } catch (e) { /* user closed it */ }
+  return null;
+}
+export function onAuthChange(cb) {
+  try { if (sdk && sdk.user && sdk.user.addAuthListener) sdk.user.addAuthListener((u) => cb(u || null)); } catch (e) { /* ignore */ }
+}

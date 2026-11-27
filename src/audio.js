@@ -86,8 +86,16 @@ const SFX = {
   upgrade: () => { tone(660, 0.1, { type: 'triangle', vol: 0.14 }); tone(990, 0.18, { type: 'triangle', vol: 0.14, delay: 0.07 }); },
   error: () => tone(180, 0.15, { type: 'square', vol: 0.08 }),
   reward: () => [0, 7, 12, 19, 24].forEach((s, i) => tone(659 * Math.pow(2, s / 12), 0.3, { type: 'sine', vol: 0.12, delay: i * 0.07 })),
+  awaken: () => { [0, 4, 7, 11, 14, 19].forEach((s, i) => tone(392 * Math.pow(2, s / 12), 0.7, { type: 'triangle', vol: 0.14, delay: i * 0.06 })); noise(0.8, { vol: 0.1, freq: 5000, q: 0.5 }); },
+  nova: () => { tone(220, 0.35, { type: 'sine', vol: 0.16, slide: 3 }); noise(0.3, { vol: 0.08, freq: 1800, q: 0.7 }); },
+  stun: () => tone(180, 0.12, { type: 'square', vol: 0.06, slide: 0.6 }),
+  execute: () => { noise(0.12, { vol: 0.12, freq: 4200, q: 3 }); tone(880, 0.1, { type: 'sawtooth', vol: 0.05, slide: 0.4 }); },
+  heal: () => tone(990, 0.25, { type: 'sine', vol: 0.05, slide: 1.3 }),
+  shroud: () => tone(160, 0.6, { type: 'sawtooth', vol: 0.06, slide: 0.5 }),
+  dawn: () => { [0, 5, 7, 12, 17, 19, 24].forEach((s, i) => tone(330 * Math.pow(2, s / 12), 1.2, { type: 'sine', vol: 0.12, attack: 0.05, delay: i * 0.12 })); },
+  achieve: () => { [0, 4, 7, 12].forEach((s, i) => tone(784 * Math.pow(2, s / 12), 0.25, { type: 'square', vol: 0.05, delay: i * 0.06 })); },
 };
-const THROTTLE = { shoot: 0.07, hit: 0.05, kill: 0.04, coin: 0.08, bolt: 0.08, boom: 0.08 };
+const THROTTLE = { shoot: 0.07, hit: 0.05, kill: 0.04, coin: 0.08, bolt: 0.08, boom: 0.08, nova: 0.15, stun: 0.1, execute: 0.08, heal: 0.3 };
 
 export function sfx(name, arg) {
   if (!ctx || !sfxOn || externalMute || hiddenMute || ctx.state !== 'running') return;
@@ -99,8 +107,18 @@ export function sfx(name, arg) {
 }
 
 // --- Generative ambient music: slow pad chords + pentatonic plucks. ---
-const CHORDS = [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 55, 59]]; // Am F G Em
-const PENTA = [69, 72, 74, 76, 79, 81, 84];
+// One theme per region (plus camp); each has its own progression, scale and tempo.
+const THEMES = [
+  { chords: [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 55, 59]], scale: [69, 72, 74, 76, 79, 81, 84], beat: 0.5, density: 0.55 }, // woods: Am F G Em
+  { chords: [[50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 48, 52]], scale: [62, 65, 67, 69, 72, 74, 77], beat: 0.56, density: 0.45 }, // marsh: Dm Bb C Am
+  { chords: [[52, 55, 59], [48, 52, 55], [50, 54, 57], [47, 50, 54]], scale: [64, 66, 69, 71, 74, 76, 78], beat: 0.48, density: 0.6 }, // pass: Em C D Bm
+  { chords: [[45, 48, 52], [44, 48, 51], [43, 46, 50], [41, 45, 48]], scale: [69, 70, 72, 74, 76, 77, 81], beat: 0.44, density: 0.65 }, // ruins: phrygian-ish
+  { chords: [[53, 57, 60, 64], [55, 59, 62, 66], [52, 55, 59, 62], [57, 60, 64, 67]], scale: [65, 67, 69, 72, 74, 77, 79], beat: 0.52, density: 0.5 }, // peak: Fmaj7 G Em Am
+  { chords: [[48, 52, 55, 59], [45, 48, 52, 55], [50, 53, 57, 60], [43, 47, 50, 53]], scale: [72, 74, 76, 79, 81, 84, 86], beat: 0.62, density: 0.35 }, // camp: Cmaj7 Am7 Dm7 G7
+];
+let theme = THEMES[5];
+export function setMusicTheme(i) { theme = THEMES[((i % THEMES.length) + THEMES.length) % THEMES.length]; }
+export const CAMP_THEME = 5;
 const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
 function startMusic() {
   if (musicTimer) return;
@@ -109,13 +127,13 @@ function startMusic() {
 }
 function scheduleMusic() {
   if (!ctx || ctx.state !== 'running' || !musicOn) { if (ctx) nextNoteTime = ctx.currentTime + 0.3; return; }
-  const beat = 0.5;
+  const beat = theme.beat;
   while (nextNoteTime < ctx.currentTime + 1.0) {
     const delay = nextNoteTime - ctx.currentTime;
-    const chord = CHORDS[Math.floor(step / 16) % CHORDS.length];
-    if (step % 16 === 0) for (const n of chord) tone(midi(n - 12), beat * 16, { type: 'sine', vol: 0.09, attack: 1.2, delay, bus: musicBus });
-    if (step % 2 === 0 && Math.random() < 0.55) {
-      const n = PENTA[Math.floor(Math.random() * PENTA.length)];
+    const chord = theme.chords[Math.floor(step / 16) % theme.chords.length];
+    if (step % 16 === 0) for (const n of chord) tone(midi(n - 12), beat * 16, { type: 'sine', vol: 0.08, attack: 1.2, delay, bus: musicBus });
+    if (step % 2 === 0 && Math.random() < theme.density) {
+      const n = theme.scale[Math.floor(Math.random() * theme.scale.length)];
       tone(midi(n), 0.9, { type: 'triangle', vol: 0.06, attack: 0.01, delay, bus: musicBus });
     }
     if (step % 8 === 4) tone(midi(chord[0] - 24), 1.2, { type: 'sine', vol: 0.12, attack: 0.02, delay, bus: musicBus });

@@ -30,7 +30,16 @@ for (let i = 1; i <= 4; i++) refs.add(`result.tip${i}`);
 for (const k of ['summon', 'summonMore', 'merge', 'done']) refs.add(`tutorial.${k}`);
 for (const k of ['moon', 'essence', 'ember']) refs.add(`item.${k}.name`), refs.add(`item.${k}.desc`);
 for (const k of ['flare', 'stillness']) refs.add(`skill.${k}.name`), refs.add(`skill.${k}.desc`);
-const ignore = new Set(['result.tip', '2d', 'canvas', 'div', 'key', 'mute', 'pause', 'resume']);
+for (const id of data.DAWN_IDS) refs.add(`talent.${id}.name`), refs.add(`talent.${id}.desc`);
+for (const id of data.SKIN_IDS) refs.add(`skin.${id}.name`);
+for (const a of data.ACHIEVEMENTS) refs.add(`ach.${a.id}`), refs.add(`achstat.${a.stat}`);
+for (const e of data.EVENTS) refs.add(`event.${e.id}.name`), refs.add(`event.${e.id}.desc`);
+for (const k of ['empower', 'flare', 'awaken', 'moth', 'mender', 'deck']) refs.add(`tip.${k}`);
+for (const k of ['quests', 'achievements', 'collection']) refs.add(`journal.${k}`);
+refs.add('battle.wispInfoAwake'); refs.add('battle.wispInfo');
+refs.add('item.sun.name'); refs.add('item.sun.desc');
+for (let i = 5; i <= 6; i++) refs.add(`result.tip${i}`);
+const ignore = new Set(['result.tip', 'tip.', '2d', 'canvas', 'div', 'key', 'mute', 'pause', 'resume']);
 for (const k of refs) if (!ignore.has(k) && !(k in en)) { console.log(`referenced but missing: ${k}`); errors++; }
 const unused = Object.keys(en).filter((k) => !refs.has(k));
 if (unused.length) console.log('unused keys (info):', unused.join(', '));

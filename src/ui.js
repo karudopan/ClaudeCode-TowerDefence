@@ -38,6 +38,7 @@ export function toast(msg, kind = '') {
   while (root.children.length > 2) root.firstChild.remove();
   const d = document.createElement('div');
   d.className = 'toast ' + kind;
+  if (document.body.classList.contains('in-battle')) d.classList.add('small');
   d.textContent = msg;
   root.appendChild(d);
   setTimeout(() => d.remove(), 2700);
