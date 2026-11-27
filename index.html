@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1030">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="Lantern Keep: Idle Defense - summon and merge elemental wisps to protect the last lantern.">
+<title>Lantern Keep: Idle Defense</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-moon" viewBox="0 0 24 24"><path fill="#ffe7a3" d="M15.5 2.5a9.5 9.5 0 1 0 6 16.9A8 8 0 0 1 15.5 2.5z"/><circle cx="10" cy="14" r="1.6" fill="#e0c070"/><circle cx="14" cy="18" r="1" fill="#e0c070"/></symbol>
+  <symbol id="i-essence" viewBox="0 0 24 24"><path fill="#b18cff" d="M12 1l7 8-7 14-7-14z"/><path fill="#e2d4ff" d="M12 1l3 8h-6z"/><path fill="#7d55e6" d="M12 23l3-14h4z"/></symbol>
+  <symbol id="i-ember" viewBox="0 0 24 24"><path fill="#ff8a3d" d="M12 1c5 5 7 9 7 13a7 7 0 0 1-14 0c0-3 2-5 3-6 0 3 1 4 2 4 0-4 0-7 2-11z"/><path fill="#ffd36b" d="M12 12c2 2 3 4 3 5a3 3 0 0 1-6 0c0-2 2-3 3-5z"/></symbol>
+  <symbol id="i-lantern" viewBox="0 0 24 24"><path fill="#6b4a2e" d="M8 4h8l-1-2H9zM6 5h12v2H6zM6 19h12v2H6z"/><rect x="7" y="7" width="10" height="12" rx="2" fill="#ffc560"/><rect x="10" y="9" width="4" height="8" rx="2" fill="#fff6d0"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path fill="currentColor" d="M10.3 2h3.4l.5 2.6 1.8.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.8 2.6.5v3.4l-2.6.5-.8 1.8 1.5 2.2-2.4 2.4-2.2-1.5-1.8.8-.5 2.6h-3.4l-.5-2.6-1.8-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.8L2 13.7v-3.4l2.6-.5.8-1.8-1.5-2.2 2.4-2.4 2.2 1.5 1.8-.8zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4l13 8-13 8z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path fill="currentColor" d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/></symbol>
+  <symbol id="i-sword" viewBox="0 0 24 24"><path fill="currentColor" d="M19 2h3v3L11.5 15.5l-3-3z"/><path fill="currentColor" d="M4.5 11.5l8 8-1.6 1.6-2.2-2.2L5.5 22 2 18.5l3.1-3.2-2.2-2.2z"/></symbol>
+  <symbol id="i-haste" viewBox="0 0 24 24"><path fill="currentColor" d="M13 2L4 14h6l-1 8 9-12h-6z"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path fill="currentColor" d="M9 2h6l-1.5 3h-3zM8 6h8c3 3 5 7 5 10a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6c0-3 2-7 5-10zm3 4v1.2c-1.3.3-2 1-2 2 0 2.4 4 1.6 4 3 0 .5-.6.8-1.4.8-.9 0-1.6-.4-2-.9l-.9 1.3c.5.5 1.3.9 2.3 1v1.1h1.4v-1.2c1.3-.3 2.1-1.1 2.1-2.2 0-2.5-4-1.7-4-3 0-.4.5-.7 1.2-.7.7 0 1.3.3 1.7.7l.9-1.2c-.5-.4-1.2-.7-1.9-.8V10z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1l9 4v6c0 6-4 10-9 12-5-2-9-6-9-12V5z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></g></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path fill="currentColor" d="M2 12V3a1 1 0 0 1 1-1h9l10 10-10 10zm5-5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></g><circle cx="12" cy="12" r="1.8" fill="currentColor"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1l2.5 7.5L22 11l-7.5 2.5L12 21l-2.5-7.5L2 11l7.5-2.5z"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path fill="currentColor" d="M6 19a5 5 0 0 1-.6-10A7 7 0 0 1 19 8.5 5 5 0 0 1 18 19z"/><text x="13" y="16" font-size="7" font-weight="900" fill="#1b2450">z</text></symbol>
+  <symbol id="i-chest" viewBox="0 0 24 24"><path fill="#c8823a" d="M3 10h18v11H3z"/><path fill="#e2a050" d="M3 10c0-4 3-6 9-6s9 2 9 6z"/><path fill="#ffd36b" d="M3 10h18v2H3zM10 10h4v6h-4z"/><circle cx="12" cy="13.5" r="1" fill="#6b4a2e"/></symbol>
+  <symbol id="i-ad" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3" fill="currentColor"/><path fill="#1b2450" d="M10 9l5 3-5 3z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M4 12l5 5L20 6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M5 5l14 14M19 5L5 19"/></symbol>
+  <symbol id="i-skull" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a9 9 0 0 0-9 9c0 3 1.5 5 3 6v3h3v-2h2v2h2v-2h2v2h3v-3c1.5-1 3-3 3-6a9 9 0 0 0-9-9zM8.5 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></symbol>
+  <symbol id="i-infinity" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" d="M12 12c-2-3-4-4.5-6-4.5a4.5 4.5 0 0 0 0 9c2 0 4-1.5 6-4.5s4-4.5 6-4.5a4.5 4.5 0 0 1 0 9c-2 0-4-1.5-6-4.5z"/></symbol>
+  <symbol id="i-orb" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor"/><circle cx="9" cy="13" r="1.4" fill="#1b2450"/><circle cx="15" cy="13" r="1.4" fill="#1b2450"/><ellipse cx="8.5" cy="7.5" rx="2.2" ry="1.3" fill="#fff" opacity=".6"/></symbol>
+  <symbol id="i-temple" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l10 5v2H2V7zM4 10h3v8H4zm6.5 0h3v8h-3zM17 10h3v8h-3zM2 19h20v3H2z"/></symbol>
+  <symbol id="i-scroll" viewBox="0 0 24 24"><path fill="currentColor" d="M6 2h12a3 3 0 0 1 3 3v2h-3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-2h3V5a3 3 0 0 1 3-3zm3 5v2h7V7zm0 4v2h7v-2zm0 4v2h5v-2z"/></symbol>
+  <symbol id="i-swords" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M4 3l13 13M20 3L7 16M14 21l7-7M3 14l7 7"/></g></symbol>
+  <symbol id="i-ff" viewBox="0 0 24 24"><path fill="currentColor" d="M2 5l10 7-10 7zm10 0l10 7-10 7z"/></symbol>
+  <symbol id="i-loop" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path fill="currentColor" d="M19.5 2.5v6h-6zM4.5 21.5v-6h6z"/></symbol>
+  <symbol id="i-merge" viewBox="0 0 24 24"><circle cx="6" cy="7" r="4" fill="currentColor"/><circle cx="18" cy="7" r="4" fill="currentColor"/><circle cx="12" cy="18" r="5" fill="currentColor"/><path stroke="currentColor" stroke-width="2" d="M8 10l3 4M16 10l-3 4"/></symbol>
+  <symbol id="i-flare" viewBox="0 0 24 24"><path fill="#ffcf7a" d="M12 0l2.4 6.3L21 4l-2.3 6.6L24 12l-5.3 1.4L21 20l-6.6-2.3L12 24l-2.4-6.3L3 20l2.3-6.6L0 12l5.3-1.4L3 4l6.6 2.3z"/><circle cx="12" cy="12" r="4.5" fill="#fff6d0"/></symbol>
+  <symbol id="i-still" viewBox="0 0 24 24"><g stroke="#9fe8ff" stroke-width="2.4" stroke-linecap="round"><path d="M12 1v22M2.5 6.5l19 11M21.5 6.5l-19 11"/><path d="M9 3l3 3 3-3M9 21l3-3 3 3"/></g></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="M15 4l-8 8 8 8"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="M9 4l8 8-8 8"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2c3 3 4 6.5 4 10s-1 7-4 10c-3-3-4-6.5-4-10s1-7 4-10z"/></g></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l5-5v16l-5-5H3z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path fill="currentColor" d="M9 3l12-2v14.5a3.5 3.5 0 1 1-2-3.2V5.4L11 6.7v11.8a3.5 3.5 0 1 1-2-3.2z"/></symbol>
+  <symbol id="i-vibrate" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3 8v8M21 8v8"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="21" y="10" width="2" height="4" fill="currentColor"/><path fill="currentColor" d="M11 8.5L7 13h3l-1 3 4-4.5h-3z"/></symbol>
+  <symbol id="i-number" viewBox="0 0 24 24"><text x="12" y="17" text-anchor="middle" font-size="14" font-weight="900" fill="currentColor">123</text></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><path fill="#ff7aa8" d="M3 9h18v4H3zM4 13h16v9H4z"/><path fill="#ffd36b" d="M10.5 9h3v13h-3z"/><path fill="none" stroke="#ffd36b" stroke-width="2" d="M12 9C10 4 6 5 7 7.5S12 9 12 9zm0 0c2-5 6-4 5-1.5S12 9 12 9z"/></symbol>
+</svg>
+
+<div id="app">
+  <div id="screen-loading" class="screen active">
+    <div class="logo-wrap">
+      <div class="logo-lantern"></div>
+      <h1 class="logo"><span class="logo-main">LANTERN KEEP</span><span class="logo-sub">IDLE DEFENSE</span></h1>
+    </div>
+    <div class="load-bar"><div id="load-fill"></div></div>
+  </div>
+
+  <div id="screen-title" class="screen">
+    <div class="title-sky"></div>
+    <div class="logo-wrap">
+      <div class="logo-lantern big"></div>
+      <h1 class="logo"><span class="logo-main" data-i18n="game.logoMain">LANTERN KEEP</span><span class="logo-sub" data-i18n="game.logoSub">IDLE DEFENSE</span></h1>
+      <p class="tagline" data-i18n="title.tagline"></p>
+    </div>
+    <button id="btn-start" class="btn btn-gold btn-xl pulse"><svg class="ic"><use href="#i-play"/></svg><span data-i18n="title.tap"></span></button>
+    <button id="btn-title-lang" class="btn-icon title-lang" data-i18n-aria="settings.language"><svg class="ic"><use href="#i-globe"/></svg><span id="title-lang-name"></span></button>
+  </div>
+
+  <div id="screen-home" class="screen">
+    <header class="topbar">
+      <div class="currency" id="cur-moon"><svg class="ic"><use href="#i-moon"/></svg><b>0</b></div>
+      <div class="currency" id="cur-essence"><svg class="ic"><use href="#i-essence"/></svg><b>0</b></div>
+      <button class="btn-icon" id="btn-settings" data-i18n-aria="settings.title"><svg class="ic"><use href="#i-gear"/></svg></button>
+    </header>
+    <main class="home-body">
+      <section class="panel-tab active" id="tab-play"></section>
+      <section class="panel-tab" id="tab-wisps"></section>
+      <section class="panel-tab" id="tab-sanctum"></section>
+      <section class="panel-tab" id="tab-quests"></section>
+    </main>
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="play"><svg class="ic"><use href="#i-swords"/></svg><span data-i18n="nav.play"></span></button>
+      <button class="nav-btn" data-tab="wisps"><svg class="ic"><use href="#i-orb"/></svg><span data-i18n="nav.wisps"></span><i class="dot"></i></button>
+      <button class="nav-btn" data-tab="sanctum"><svg class="ic"><use href="#i-temple"/></svg><span data-i18n="nav.sanctum"></span><i class="dot"></i></button>
+      <button class="nav-btn" data-tab="quests"><svg class="ic"><use href="#i-scroll"/></svg><span data-i18n="nav.quests"></span><i class="dot"></i></button>
+    </nav>
+  </div>
+
+  <div id="screen-battle" class="screen">
+    <header class="hud-top">
+      <button class="btn-icon" id="btn-pause" data-i18n-aria="pause.title"><svg class="ic"><use href="#i-pause"/></svg></button>
+      <div class="wave-box">
+        <div class="wave-label" id="hud-wave"></div>
+        <div class="wave-stage" id="hud-stage"></div>
+      </div>
+      <div class="hp-box">
+        <svg class="ic"><use href="#i-lantern"/></svg>
+        <div class="hp-bar"><div id="hud-hp-fill"></div><span id="hud-hp"></span></div>
+      </div>
+    </header>
+    <div class="field-wrap" id="field-wrap">
+      <canvas id="field"></canvas>
+      <div id="banner" class="banner"></div>
+      <div id="tutorial" class="tutorial hidden"><div class="tut-text"></div><div class="tut-hand"></div></div>
+    </div>
+    <footer class="hud-bottom">
+      <div class="empower-row" id="empower-row"></div>
+      <div class="action-row">
+        <button class="skill-btn" id="btn-flare" data-skill="flare"><svg class="ic"><use href="#i-flare"/></svg><span class="skill-name" data-i18n="skill.flare.name"></span><div class="cd"></div></button>
+        <button class="summon-btn" id="btn-summon">
+          <span class="summon-label" data-i18n="battle.summon"></span>
+          <span class="summon-cost"><svg class="ic"><use href="#i-ember"/></svg><b id="summon-cost">10</b></span>
+        </button>
+        <button class="skill-btn" id="btn-stillness" data-skill="stillness"><svg class="ic"><use href="#i-still"/></svg><span class="skill-name" data-i18n="skill.stillness.name"></span><div class="cd"></div></button>
+      </div>
+      <div class="toggle-row">
+        <div class="embers-box"><svg class="ic"><use href="#i-ember"/></svg><b id="hud-embers">0</b></div>
+        <button class="tog" id="tog-summon" data-tog="autoSummon"><svg class="ic"><use href="#i-loop"/></svg><span data-i18n="battle.autoSummon"></span></button>
+        <button class="tog" id="tog-merge" data-tog="autoMerge"><svg class="ic"><use href="#i-merge"/></svg><span data-i18n="battle.autoMerge"></span></button>
+        <button class="tog" id="tog-cast" data-tog="autoCast"><svg class="ic"><use href="#i-sparkle"/></svg><span data-i18n="battle.autoCast"></span></button>
+        <button class="tog speed" id="tog-speed"><svg class="ic"><use href="#i-ff"/></svg><span id="speed-label">x1</span></button>
+      </div>
+    </footer>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root"></div>
+  <div id="rotate-hint"><div class="rotate-icon"></div><p data-i18n="system.rotate"></p></div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
